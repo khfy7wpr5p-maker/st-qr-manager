@@ -1,0 +1,16 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {parseExpiry, expiryStatus} from '../src/expiry.mjs';
+const now = new Date('2026-12-08T17:00:00Z');
+test('Turkish screenshot date normalizes to ISO',()=>assert.equal(parseExpiry('06/01/2027'),'2027-01-06'));
+test('ISO date accepted',()=>assert.equal(parseExpiry('2027-01-06'),'2027-01-06'));
+test('invalid dates and unconfirmed formats rejected',()=>{for(const s of ['31/02/2027','29/02/2027','2027-13-01','2027-02-30','06/01/27','',null,'1/6/2027'])assert.equal(parseExpiry(s),null)});
+test('leap day accepted',()=>assert.equal(parseExpiry('29/02/2028'),'2028-02-29'));
+test('29 days remaining',()=>assert.deepEqual(expiryStatus('06/01/2027',now),{state:'valid',days:29}));
+test('seven-day renewal threshold',()=>assert.deepEqual(expiryStatus('15/12/2026',now),{state:'renew',days:7}));
+test('one day remaining',()=>assert.deepEqual(expiryStatus('09/12/2026',now),{state:'urgent',days:1}));
+test('expiry day requires issuer confirmation',()=>assert.deepEqual(expiryStatus('08/12/2026',now),{state:'verify',days:0}));
+test('expired date blocked',()=>assert.deepEqual(expiryStatus('07/12/2026',now),{state:'expired',days:-1}));
+test('unreadable date fails closed',()=>assert.deepEqual(expiryStatus('31/02/2027',now),{state:'unknown',days:null}));
+test('Istanbul midnight rather than UTC date',()=>assert.deepEqual(expiryStatus('09/12/2026',new Date('2026-12-08T21:00:00Z')),{state:'verify',days:0}));
+test('invalid reference clock fails closed',()=>assert.deepEqual(expiryStatus('09/12/2026',new Date(NaN)),{state:'unknown',days:null}));
