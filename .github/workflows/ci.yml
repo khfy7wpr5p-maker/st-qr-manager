@@ -18,3 +18,5 @@ jobs:
           node-version: '22'
       - run: node --check src/expiry.mjs
       - run: node --test
+      - name: IndexedDB acceptance in Chrome
+        run: python3 browser/run.py
