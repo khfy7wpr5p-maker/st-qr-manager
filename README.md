@@ -1,10 +1,14 @@
-# st-qr-manager — local QR organizer
+# ST QR Manager
+
+The home page is a passwordless, on-device QR list. Tap **QR ekle**, enter a student name, select a local PNG/JPEG/WebP and save. Tap the name to display the QR or **Yenile** to replace it. The expiry date is optional. New images and names are encrypted with a browser-generated, non-exportable key and saved locally in IndexedDB. Anyone who can open this browser profile can view the list. The previous encrypted organizer and its existing records remain available at `src/defter.html`.
+
+## Previous class organizer
 
 This local organizer lets an instructor set up weekly classes, enroll students, open today's class and confirm a selected student's presence manually. It uses the Europe/Istanbul calendar. The program and roster are encrypted on the device. A confirmation lasts only for the current unlocked session and lesson date. The official attendance app handles attendance submission.
 
 ## Try the organizer locally
 
-Run `python3 -m http.server 8000 --bind 127.0.0.1` from the repository root and open `http://127.0.0.1:8000/`. Select **İlk kez kullanıyorum · Program oluştur** and choose a passphrase of at least 16 characters. Under **Haftalık program**, create a group, add a weekly time and add synthetic students. Under **Bugün**, open a scheduled lesson, select an enrolled student and confirm their arrival. Use **Kilitle** when finished.
+Run `python3 -m http.server 8000 --bind 127.0.0.1` from the repository root. For the previous class organizer open `http://127.0.0.1:8000/src/defter.html`. Select **İlk kez kullanıyorum · Program oluştur** and choose a passphrase of at least 16 characters. Under **Haftalık program**, create a group, add a weekly time and add synthetic students. Under **Bugün**, open a scheduled lesson, select an enrolled student and confirm their arrival. Use **Kilitle** when finished.
 
 The roster occupies a separate encrypted database on this browser origin. The passphrase stays in the unlocked session. Use the same browser, origin and passphrase to reopen the roster. Clearing site data removes the local program. QR backups cover individual QRs; roster backup, PWA installation and physical iPhone offline acceptance are separate work. See [QR storage and recovery](docs/qr02b.md).
 

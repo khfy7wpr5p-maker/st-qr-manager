@@ -12,7 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 MODULES = {"/browser/storage.mjs", "/src/storage.mjs", "/src/vault.mjs"}
 MODULES.update({"/browser/roster.mjs", "/src/roster.mjs", "/src/expiry.mjs", "/src/organizer.mjs"})
 MODULES.update({"/src/qr-image.mjs", "/src/qr-dialog.mjs", "/sw.js", "/browser/qr.mjs"})
-STATIC = {"/index.html": "text/html", "/organizer.css": "text/css"}
+MODULES.update({"/src/list.mjs", "/src/list-store.mjs", "/browser/list.mjs"})
+STATIC = {"/src/defter.html": "text/html","/index.html": "text/html", "/organizer.css": "text/css"}
 PAGE = rb"""<!doctype html><meta charset="utf-8"><title>QR storage tests</title>
 <script type="module">
 try {
@@ -21,11 +22,13 @@ try {
     await checkReopen();
     const {checkRosterRestart} = await import('/browser/roster.mjs');
     await checkRosterRestart();
+    await (await import("/browser/list.mjs")).checkListRestart();
   }
   else {
     await run();
     const {runRoster} = await import('/browser/roster.mjs');
     await runRoster();
+    await (await import("/browser/list.mjs")).testList();
   }
   await fetch('/pass', {method:'POST'});
 } catch (error) {
