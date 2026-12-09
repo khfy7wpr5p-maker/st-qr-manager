@@ -116,13 +116,13 @@ export async function testQr(frame) {
   const cacheName = cacheNames.find(n => n.startsWith('st-qr-shell:'));
   const cache = await caches.open(cacheName);
   const paths = (await cache.keys()).map(r => new URL(r.url).pathname);
-  if (paths.length !== 9 || paths.some(p => !p.startsWith('/src/') && !['/index.html','/organizer.css'].includes(p))) {
+  if (paths.length !== 12 || paths.some(p => !p.startsWith('/src/') && !['/index.html','/organizer.css'].includes(p))) {
     throw new Error('Unexpected cached data');
   }
   await fetch('/test-offline', {method:'POST'});
   const cold = document.createElement('iframe');
   try {
-    cold.src = '/index.html';
+    cold.src = '/src/defter.html';
     const loaded = new Promise(resolve => cold.onload = resolve);
     document.body.append(cold); await loaded;
     const get = id => cold.contentDocument.getElementById(id);

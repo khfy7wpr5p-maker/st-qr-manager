@@ -13,7 +13,7 @@ export async function runRoster() {
   const frame = document.createElement('iframe');
   frame.width = '375';
   frame.height = '700';
-  frame.src = '/index.html';
+  frame.src = '/src/defter.html';
   const loaded = new Promise(resolve => frame.onload = resolve);
   document.body.append(frame);
   await loaded;
@@ -69,7 +69,7 @@ export async function runRoster() {
     if (!has('daily-members', 'Sentetik öğrenci') || has('daily-members', 'Onaylandı')) throw new Error('Locked selection carried over');
     await fetch('/step', {method:'POST', body:'PASS Turkish organizer setup, weekly groups, manual selection, lock and authenticated reopen'});
     const secondFrame = document.createElement('iframe');
-    secondFrame.src = '/index.html';
+    secondFrame.src = '/src/defter.html';
     const opened = new Promise(resolve => secondFrame.onload = resolve);
     document.body.append(secondFrame);
     try {
@@ -99,7 +99,7 @@ export async function checkRosterRestart() {
   const frame = document.createElement('iframe');
   frame.width = '375';
   frame.height = '700';
-  frame.src = '/index.html';
+  frame.src = '/src/defter.html';
   const loaded = new Promise(resolve => frame.onload = resolve);
   document.body.append(frame);
   try {
