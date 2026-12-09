@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f6f0"><meta name="referrer" content="no-referrer"><title>QR listem</title><link rel="stylesheet" href="./organizer.css"><script type="module" src="./src/list.mjs"></script></head>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f6f0"><meta name="referrer" content="no-referrer"><title>QR listem</title><link rel="stylesheet" href="./organizer.css?v=2"><script type="module" src="./src/list.mjs"></script></head>
 <body><main class="wallet">
 <header class="wallet-head"><h1>QR listem</h1><button id="add" class="primary" disabled>+ QR ekle</button></header>
 <p id="message" role="status" aria-live="polite"></p>
@@ -13,5 +13,16 @@
 <p id="error" role="status"></p>
 <div class="wallet-actions"><button id="save" class="primary" disabled>Kaydet</button><button id="cancel" type="button" class="quiet">Vazgeç</button></div>
 </form></dialog>
-<dialog id="viewer" aria-labelledby="title"><header class="wallet-head"><h2 id="title"></h2><button id="close" class="quiet">Kapat</button></header><img id="picture" alt="Öğrencinin QR kodu"></dialog>
+<dialog id="viewer" aria-labelledby="title">
+<header class="wallet-head"><h2 id="title"></h2><button id="close" class="quiet">Kapat</button></header>
+<div class="qr-stage"><img id="picture" alt="Öğrencinin QR kodu"></div>
+<fieldset class="qr-sizes">
+<legend>QR boyutu</legend>
+<div>
+<label><input type="radio" name="qr-size" value="small">Küçük</label>
+<label><input type="radio" name="qr-size" value="medium" checked>Orta</label>
+<label><input type="radio" name="qr-size" value="large">Büyük</label>
+</div>
+</fieldset>
+</dialog>
 </main></body></html>
