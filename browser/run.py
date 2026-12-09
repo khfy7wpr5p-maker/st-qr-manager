@@ -10,12 +10,22 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULES = {"/browser/storage.mjs", "/src/storage.mjs", "/src/vault.mjs"}
+MODULES.update({"/browser/roster.mjs", "/src/roster.mjs", "/src/expiry.mjs", "/src/organizer.mjs"})
+STATIC = {"/index.html": "text/html", "/organizer.css": "text/css"}
 PAGE = rb"""<!doctype html><meta charset="utf-8"><title>QR storage tests</title>
 <script type="module">
 try {
   const {run, checkReopen} = await import('/browser/storage.mjs');
-  if (location.search === '?reopen') await checkReopen();
-  else await run();
+  if (location.search === '?reopen') {
+    await checkReopen();
+    const {checkRosterRestart} = await import('/browser/roster.mjs');
+    await checkRosterRestart();
+  }
+  else {
+    await run();
+    const {runRoster} = await import('/browser/roster.mjs');
+    await runRoster();
+  }
   await fetch('/pass', {method:'POST'});
 } catch (error) {
   await fetch('/fail', {method:'POST', body:String(error) + '\n' + (error.stack || '')});
@@ -28,6 +38,8 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == "/":
             body, mime = PAGE, "text/html"
+        elif path in STATIC and (ROOT / path[1:]).is_file():
+            body, mime = (ROOT / path[1:]).read_bytes(), STATIC[path]
         elif path in MODULES and (ROOT / path[1:]).is_file():
             body, mime = (ROOT / path[1:]).read_bytes(), "text/javascript"
         else:
