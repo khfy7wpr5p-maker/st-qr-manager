@@ -1,3 +1,4 @@
+import {openStudentQr, closeQr, notifyRosterChange, checkQrDay} from './qr-dialog.mjs';
 import {openQrStore, readQr, saveQr} from './storage.mjs';
 import {days, emptyPlan, schoolDay, addCourse, addStudent, enroll, addLesson,
   todaysLessons, canConfirm, encodePlan, decodePlan, PlanError} from './roster.mjs';
@@ -78,6 +79,7 @@ function setMode(create) {
 
 function lock(message = '') {
   generation++;
+  closeQr();
   session?.db.close();
   session = null;
   groupId = null;
@@ -163,7 +165,7 @@ $('access').onsubmit = event => {
 
 function syncDay() {
   const today = schoolDay();
-  if (date !== today.date) { resetSelection(); date = today.date; }
+  if (date !== today.date) { closeQr(); resetSelection(); date = today.date; }
   return today;
 }
 
@@ -226,26 +228,20 @@ function paintToday(today) {
     const alreadyPresent = confirmed.has(confirmationKey(lessonId, pick.studentId));
     $('pick-name').textContent = students.find(s => s.id === pick.studentId)?.name ?? '';
     $('pick-hint').textContent = alreadyPresent ? 'Bu öğrenci için geliş onaylandı.' : 'Bu ders için gelişini onaylıyor musun?';
+    $('show-qr').hidden = !alreadyPresent;
     $('confirm-pick').textContent = alreadyPresent ? 'Onayı geri al' : 'Geldiğini onayla';
   }
 }
 
 $('confirm-pick').onclick = () => task('Güncel liste kontrol ediliyor…', async started => {
   const candidate = pick;
-  const {db, password, version} = session;
-  // Another tab may have removed this lesson or enrollment since it was displayed.
-  const row = await readQr(db, PLAN_ID, password);
-  row?.payload.fill(0);
-  if (started !== generation) return;
-  if (!row || row.version.token !== version.token || row.version.revision !== version.revision) {
-    throw new DOMException('Roster changed', 'QrConflictError');
-  }
+  if (!await currentRoster(started)) return;
   if (!canConfirm(session.plan, candidate)) { paint(); throw new PlanError('Ders günü değişti. Bugünkü dersi tekrar seçin.'); }
   const key = confirmationKey(candidate.lessonId, candidate.studentId);
   const undo = confirmed.has(key);
   if (undo) confirmed.delete(key);
   else confirmed.add(key);
-  pick = null;
+  pick = undo ? null : candidate;
   paint();
   status(undo ? 'Geliş onayı geri alındı.' : 'Öğrencinin gelişi bu oturum için onaylandı.');
   focusControl('daily-title');
@@ -258,6 +254,7 @@ function edit(mutator, after) {
     const result = mutator(updated);
     const next = await saveDocument(db, version, updated, password);
     if (started !== generation) return;
+    notifyRosterChange();
     session.plan = updated;
     session.version = next;
     after?.(result);
@@ -282,6 +279,48 @@ function selectGroup(id) {
   $('new-slot').reset();
 }
 
+async function currentRoster(started) {
+  if (!session || started !== generation) return false;
+  const {db, password, version} = session;
+  const row = await readQr(db, PLAN_ID, password);
+  row?.payload.fill(0);
+  if (started !== generation) return false;
+  if (!row || row.version.token !== version.token || row.version.revision !== version.revision) {
+    throw new DOMException('Roster changed', 'QrConflictError');
+  }
+  return true;
+}
+
+function studentQr(student, viewer) {
+  const candidate = pick;
+  const courseId = groupId;
+  task('QR kaydı açılıyor…', async started => {
+    async function verifySelection() {
+      if (!await currentRoster(started)) throw new PlanError('Oturum kapandı.');
+      const valid = viewer ? candidate?.studentId === student.id && canConfirm(session.plan, candidate)
+        && confirmed.has(confirmationKey(candidate.lessonId, student.id)) :
+        session.plan.courses.some(c => c.id === courseId && c.studentIds.includes(student.id));
+      if (!valid) throw new PlanError('Güncel dersi ve öğrenciyi tekrar seç.');
+    }
+    await openStudentQr({id:student.id, name:student.name, password:session.password,
+      viewer, verifySelection, report:status});
+    if (started === generation) status('');
+  });
+}
+
+$('show-qr').onclick = () => {
+  const student = session?.plan.students.find(s => s.id === pick?.studentId);
+  if (student) studentQr(student, true);
+};
+
+function memberRow(student, remove) {
+  const row = removeRow(student.name, 'Gruptan çıkar', remove);
+  const button = action('QR ekle / yenile', () => studentQr(student, false), 'secondary');
+  button.setAttribute('aria-label', student.name + ' · QR ekle veya yenile');
+  row.append(button);
+  return row;
+}
+
 function paintProgram() {
   const plan = session.plan;
   rows('group-list', plan.courses.map(c => selectRow(c.name, groupId === c.id, () => {
@@ -296,7 +335,7 @@ function paintProgram() {
   rows('slots', slots.map(l => removeRow(days[l.day-1] + ' · ' + l.time, 'Saati kaldır',
     () => edit(draft => { draft.lessons = draft.lessons.filter(x => x.id !== l.id); }))), 'Ders saati eklenmemiş.');
   rows('members', plan.students.filter(s => group.studentIds.includes(s.id)).map(s =>
-    removeRow(s.name, 'Gruptan çıkar', () => edit(draft => {
+    memberRow(s, () => edit(draft => {
       const c = draft.courses.find(c => c.id === group.id);
       c.studentIds = c.studentIds.filter(id => id !== s.id);
     }, () => { for (const slot of slots) confirmed.delete(confirmationKey(slot.id, s.id)); }))), 'Gruba kayıtlı öğrenci yok.');
@@ -326,9 +365,21 @@ form('enrollment', plan => enroll(plan, groupId, $('existing-student').value));
 $('nav-today').onclick = () => changeView('today');
 $('nav-plan').onclick = () => changeView('program');
 function checkDay() {
+  checkQrDay();
   if (session && date !== schoolDay().date) { paint(); status('Yeni günün dersleri açıldı.'); }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDay(); });
 window.addEventListener('pagehide', () => lock());
 window.addEventListener('pageshow', event => { if (event.persisted) lock(); });
 setInterval(checkDay, 15000);
+
+async function prepareOffline() {
+  try {
+    await navigator.serviceWorker.register(new URL('../sw.js', import.meta.url));
+    await navigator.serviceWorker.ready;
+    $('offline-state').textContent = 'Çevrimdışı kullanıma hazır';
+  } catch {
+    $('offline-state').textContent = 'Çevrimdışı hazırlık için bu sayfayı desteklenen bir tarayıcıda bağlantı varken aç.';
+  }
+}
+prepareOffline();

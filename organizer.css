@@ -62,3 +62,17 @@ nav button { background: transparent; }
   .mast { min-height: 4rem; }
   main { padding-top: 1rem; }
 }
+
+#qr-dialog { box-sizing: border-box; width: min(95vw, 34rem); max-height: 94vh; overflow: auto; border: 1px solid var(--line); border-radius: .8rem; padding: 1.2rem; color: var(--ink); background: white; }
+#qr-dialog::backdrop { background: rgb(12 28 20 / 68%); }
+#qr-dialog header { display: flex; gap: 1rem; align-items: center; justify-content: space-between; }
+#qr-heading { overflow-wrap: anywhere; }
+#qr-form { display: grid; gap: .9rem; margin-top: 1rem; }
+.qr-check { display: flex; align-items: center; gap: .65rem; }
+.qr-check input { width: 1.3rem; min-height: 1.3rem; flex-shrink: 0; }
+#qr-preview { max-width: 100%; max-height: 32vh; margin: auto; }
+#qr-dialog.viewer[open] { display: flex; flex-direction: column; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0; padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom)); }
+#qr-display { flex: 1; min-height: 0; width: 100%; object-fit: contain; background: white; }
+#qr-current, #qr-message:not(:empty) { margin-top: .55rem; }
+#qr-save:disabled { opacity: .55; }
+.row { flex-wrap: wrap; }
