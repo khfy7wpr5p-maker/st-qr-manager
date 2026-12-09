@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 MODULES = {"/browser/storage.mjs", "/src/storage.mjs", "/src/vault.mjs"}
 MODULES.update({"/browser/roster.mjs", "/src/roster.mjs", "/src/expiry.mjs", "/src/organizer.mjs"})
+MODULES.update({"/src/qr-image.mjs", "/src/qr-dialog.mjs", "/sw.js", "/browser/qr.mjs"})
 STATIC = {"/index.html": "text/html", "/organizer.css": "text/css"}
 PAGE = rb"""<!doctype html><meta charset="utf-8"><title>QR storage tests</title>
 <script type="module">
@@ -36,6 +37,9 @@ try {
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlsplit(self.path).path
+        if getattr(self.server, "app_offline", False) and (path in STATIC or path.startswith("/src/") or path == "/sw.js"):
+            self.send_error(503)
+            return
         if path == "/":
             body, mime = PAGE, "text/html"
         elif path in STATIC and (ROOT / path[1:]).is_file():
@@ -46,11 +50,17 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(404)
             return
         self.send_response(200)
+        self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Type", mime)
         self.end_headers()
         self.wfile.write(body)
 
     def do_POST(self):
+        if self.path in ("/test-offline", "/test-online"):
+            self.server.app_offline = self.path == "/test-offline"
+            self.send_response(204)
+            self.end_headers()
+            return
         if self.path not in ("/step", "/pass", "/fail"):
             self.send_error(404)
             return

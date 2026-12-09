@@ -56,6 +56,8 @@ export async function runRoster() {
     button('daily-members', 'Sentetik öğrenci').click();
     click('confirm-pick');
     await saved(() => has('daily-members', 'Onaylandı'));
+    const {testQr} = await import('./qr.mjs');
+    await testQr(frame);
     click('lock');
     if (!el('workspace').hidden || doc.body.textContent.includes('Sentetik öğrenci') ||
         el('student-name').value || el('pass').value) throw new Error('Lock retained sensitive data');
